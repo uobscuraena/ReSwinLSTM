@@ -1,0 +1,7 @@
+work/
+outputs/checkpoints/
+outputs/results/
+__pycache__/
+*.pt
+*.pth
+.env
