@@ -4,7 +4,7 @@
 
 ## 复核已记录的结果
 
-在含 verify.py 的目录运行以下命令。只需 NumPy，无需 GPU、数据集或权重。
+复核需要 `records.npz` 与 `verify.py` 位于同一目录。若目录中缺少指标文件，请从随论文提交的 `V7A-code.zip` 中解压该文件，再在该目录运行以下命令。只需 NumPy，无需 GPU、数据集或权重。
 
 ```bash
 python -m pip install numpy
