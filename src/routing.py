@@ -1,13 +1,13 @@
 """Fixed-cardinality serial PPO: window subset, local Swin, then neighbor subset."""
-from joint_v5 import (ROOT,OFFICIAL,SELECTED,MLP,Moving_MNIST,Moving_MNIST_Test,
+from paired_training import (ROOT,OFFICIAL,SELECTED,MLP,Moving_MNIST,Moving_MNIST_Test,
     OfficialMultiLayerSwinLSTM,SparseBlock,fast_edge,SimpleNamespace,structural_similarity)
-from ablation_v6 import OUT as V6
+from decoder_baselines import OUT as BASELINE
 import torch, random, argparse, json, time
 from torch import nn
 from torch.nn import functional as F
 import numpy as np
 
-OUT=ROOT/'results'/'serial_v7a'
+OUT=ROOT/'results'/'routing'
 M,K=8,3
 MODES=('fixed','random','window','neighbor','both','motion')
 
@@ -45,7 +45,7 @@ class Serial:
         ck=torch.load(ROOT/'checkpoints'/'official_multilayer5_long_ppo.pt',map_location='cpu',weights_only=False)
         m.load_edge_state_dicts(ck['edges'])
         nn.ModuleList([m.wrappers[i].original for i in (3,4)]).load_state_dict(
-            torch.load(V6/'two_blocks_50000.pt',map_location='cpu',weights_only=True))
+            torch.load(BASELINE/'two_blocks_50000.pt',map_location='cpu',weights_only=True))
         self.actors=nn.ModuleList([MLP(d,128,9,tanh=True,zero_out=True) for _,d,_ in SELECTED])
         for a,s in zip(self.actors,ck['actors']): a.load_state_dict(s)
         self.actors.cuda().eval().requires_grad_(False)

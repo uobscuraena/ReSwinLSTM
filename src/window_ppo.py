@@ -10,7 +10,7 @@ from torch import nn
 from torch.distributions import Categorical
 from skimage.metrics import structural_similarity
 
-OUT=ROOT/'results'/'hierarchy_v4'
+OUT=ROOT/'results'/'window_ppo'
 def policy(d,k):
     m=nn.Sequential(nn.Linear(d,32),nn.Tanh(),nn.Linear(32,k))
     nn.init.zeros_(m[-1].weight)

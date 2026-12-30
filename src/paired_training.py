@@ -1,6 +1,6 @@
-"""V5 paired training. Both decoder copies use one-step truncated gradients."""
-from hierarchy_ppo_v4 import (ROOT,OFFICIAL,SELECTED,Agent,update,MLP,Moving_MNIST,
-    Moving_MNIST_Test,OfficialMultiLayerSwinLSTM,SparseBlock,OUT as V4)
+"""paired paired training. Both decoder copies use one-step truncated gradients."""
+from window_ppo import (ROOT,OFFICIAL,SELECTED,Agent,update,MLP,Moving_MNIST,
+    Moving_MNIST_Test,OfficialMultiLayerSwinLSTM,SparseBlock,OUT as WINDOW_DIR)
 import torch, random, json, argparse, time, math, copy
 import numpy as np
 from torch import nn
@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from skimage.metrics import structural_similarity
 from pathlib import Path
 
-OUT=ROOT/'results'/'joint_v5'
+OUT=ROOT/'results'/'paired_training'
 
 def fast_edge(edge,h):
     # Gather only the chosen neighbor, with replicated borders.
@@ -71,7 +71,7 @@ def main():
     p.add_argument('--resume',action='store_true')
     p.add_argument('--eval',type=int,default=0)
     p.add_argument('--start',type=int,default=0)
-    p.add_argument('--out',default='joint_v5')
+    p.add_argument('--out',default='paired_training')
     p.add_argument('--swap-neighbor',action='store_true',help='On both sides use the joint block and scheduler, changing only the neighbor actor')
     args=p.parse_args()
     if args.swap_neighbor and not args.eval: p.error('swap requires evaluation')
@@ -95,9 +95,9 @@ def main():
         a.load_state_dict(s)
     actors.cuda().eval().requires_grad_(False)
     neighbor=copy.deepcopy(actors[3]).requires_grad_(True)
-    v4=torch.load(V4/'policy_10240.pt',weights_only=True)
+    window_state=torch.load(WINDOW_DIR/'policy_10240.pt',weights_only=True)
     agent=Agent()
-    agent.load_state_dict(v4['agent'])
+    agent.load_state_dict(window_state['agent'])
     twin.policies=[agent,copy.deepcopy(agent).eval().requires_grad_(False)]
     for b in twin.blocks: b.block.requires_grad_(True)
     groups=[b.block for b in twin.blocks]+[agent.high,agent.mid,neighbor]
@@ -133,7 +133,7 @@ def main():
     rt.dense=False
     rt.action_fn=act
     start=0
-    price=v4['price']
+    price=window_state['price']
     if args.resume or args.eval:
         saved=torch.load(out/'latest.pt',map_location='cpu',weights_only=False)
         for m,s in zip(modules,saved['modules']): m.load_state_dict(s)

@@ -1,5 +1,5 @@
 """Joint fine-tuning for the lowest validation MSE among genuinely dynamic window choices."""
-from grid_v7a import *
+from budget_search import *
 import argparse
 
 def build(m,k):

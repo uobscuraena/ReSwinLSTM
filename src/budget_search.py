@@ -1,6 +1,6 @@
-"""V7A fixed budget sweep. Run one configuration at a time; serial_v7a uses module constants."""
-import serial_v7a as s
-from serial_v7a import (torch,nn,np,random,time,json,F,ROOT,OFFICIAL,Moving_MNIST,
+"""Serial fixed budget sweep. Run one configuration at a time; routing uses module constants."""
+import routing as s
+from routing import (torch,nn,np,random,time,json,F,ROOT,OFFICIAL,Moving_MNIST,
                        Moving_MNIST_Test,SimpleNamespace,structural_similarity)
 OUT=ROOT/'results'/'serial_grid'
 cfg=SimpleNamespace(num_frames_input=10,num_frames_output=10,image_size=(28,28),

@@ -10,7 +10,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OFFICIAL = ROOT / "work" / "official_SwinLSTM"
 if str(OFFICIAL) not in sys.path:
     sys.path.insert(0, str(OFFICIAL))

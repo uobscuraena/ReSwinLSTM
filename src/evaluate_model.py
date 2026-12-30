@@ -1,4 +1,4 @@
-from grid_v7a import *
+from budget_search import *
 import sys
 def run(c,name):
     test=Moving_MNIST_Test(cfg)
@@ -46,6 +46,6 @@ if __name__=='__main__':
         c=s.load_policy(s.Serial())
         run(c,'pilot')
     else:
-        from joint_grid import load
+        from train_joint import load
         run(load(),'joint')
 

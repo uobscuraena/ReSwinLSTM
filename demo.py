@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys,numpy as np
 root=Path(__file__).resolve().parent
-sys.path.insert(0,str(root/'outputs/src'))
-from joint_grid import load,torch,OFFICIAL,OUT
+sys.path.insert(0,str(root/'src'))
+from train_joint import load,torch,OFFICIAL,OUT
 from PIL import Image
 a=np.load(OUT/'joint_10000.npy')
 i=int(a[:,0].argsort()[4999])

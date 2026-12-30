@@ -1,6 +1,6 @@
 from pathlib import Path
 import numpy as np,json
-p=Path(__file__).resolve().parents[1]/'results'
+p=Path(__file__).resolve().parents[1] / 'outputs'/'results'
 a,b=p/'serial_grid',p/'parallel_grid'
 def read(root,stem):
     return json.loads((root/(stem+'.json')).read_text())
@@ -12,9 +12,9 @@ for name,root,stem in [('pilot',a,'pilot_10000'),('A',a,'joint_10000'),('B',b,'j
     np.testing.assert_allclose(mat.mean(0),[v['mse'],v['ssim']])
     scores[name]=mat
     print(name,v)
-scores['V6']=np.load(p/'ablation_v6'/'eval_50000_10000.npy')[:,2,:2]
+scores['BASELINE']=np.load(p/'decoder_baselines'/'eval_50000_10000.npy')[:,2,:2]
 out={}
-for l,r in [('B','A'),('A','V6'),('B','V6')]:
+for l,r in [('B','A'),('A','BASELINE'),('B','BASELINE')]:
     d=scores[l]-scores[r]
     margin=1.96*d.std(0,ddof=1)/100
     out[l+'-'+r]=np.stack([d.mean(0),d.mean(0)-margin,d.mean(0)+margin],1).tolist()

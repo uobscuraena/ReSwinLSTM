@@ -1,8 +1,8 @@
-"""V7B parallel routing. The window and all-token message branches both read u.
+"""Parallel parallel routing. The window and all-token message branches both read u.
 Output is SwinSelected(u) + Message(u); the identity is counted only once.
 """
-import joint_grid as joint
-from grid_v7a import *
+import train_joint as joint
+from budget_search import *
 SERIAL=OUT
 OUT=ROOT/'results'/'parallel_grid'
 OUT.mkdir(exist_ok=True)
@@ -45,7 +45,7 @@ def build(m,k):
     return c,nn.ModuleList([c.block.block,c.model.wrappers[4].original])
 
 def prepare():
-    # Same starting V6 blocks, warm-up samples and optimizer settings as the serial sweep.
+    # Same starting BASELINE blocks, warm-up samples and optimizer settings as the serial sweep.
     selection=json.loads((SERIAL/'selection.json').read_text())
     win=selection['dynamic']
     (OUT/'selection.json').write_text(json.dumps(dict(dynamic=win,source='serial validation'),indent=2))
@@ -77,9 +77,9 @@ def load():
 if __name__=='__main__':
     import sys
     if '--eval' in sys.argv:
-        import paper_grid
-        paper_grid.OUT=OUT
-        paper_grid.run(load(),'joint')
+        import evaluate_model
+        evaluate_model.OUT=OUT
+        evaluate_model.run(load(),'joint')
     else:
         prepare()
         joint.OUT=OUT

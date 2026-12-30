@@ -10,7 +10,7 @@ from official_multilayer_model import OfficialMultiLayerSwinLSTM, OFFICIAL, SELE
 from marl_common import MLP
 from dataset import Moving_MNIST, Moving_MNIST_Test
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / 'outputs'
 # Cap active tokens per layer. The first 9 conditioning steps always use original PPO.
 OPTIONS = [(4, 6), (6, 4), (6, 8), (8, 6)]
 NAMES = ['ppo', 'flat75', 'hierarchy']

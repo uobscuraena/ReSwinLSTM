@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import json
 
-OUT=Path(__file__).resolve().parents[1]/'results'/'hierarchy_windows'
+OUT=Path(__file__).resolve().parents[1] / 'outputs'/'results'/'hierarchy_windows'
 OPTIONS=np.array([[8,12],[12,8],[12,16],[16,12],[12,12],[16,16]])
 
 def load(split):

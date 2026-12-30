@@ -1,5 +1,5 @@
 """Paired serial-routing ablations. Frozen policies switched independently at evaluation."""
-from serial_v7a import OUT,V6,MODES,M,K,Moving_MNIST_Test,torch,structural_similarity,np,json,time
+from routing import OUT,BASELINE,MODES,M,K,Moving_MNIST_Test,torch,structural_similarity,np,json,time
 
 def evaluate(c,cfg,args):
     torch.manual_seed(719)
@@ -34,10 +34,10 @@ def evaluate(c,cfg,args):
     d=np.concatenate(directions)
     stem=f'{args.train}_{args.start}_{args.test}'
     np.savez_compressed(OUT/(stem+'.npz'),scores=scores,windows=w,directions=d,modes=MODES)
-    ref=np.load(V6/'eval_50000_10000.npy')[ids,2,:2]
+    ref=np.load(BASELINE/'eval_50000_10000.npy')[ids,2,:2]
     report=dict(train=args.train,start=args.start,test=args.test,M=M,K=K,arms={})
     both=scores[:,MODES.index('both')]
-    for name,a in list(zip(MODES,scores.transpose(1,0,2)))+[('V6',ref)]:
+    for name,a in list(zip(MODES,scores.transpose(1,0,2)))+[('BASELINE',ref)]:
         delta=both[:,0]-a[:,0]
         half=1.96*delta.std(ddof=1)/np.sqrt(len(a))
         report['arms'][name]=dict(mse=a[:,0].mean(),ssim=a[:,1].mean(),both_minus_mse=delta.mean(),

@@ -1,12 +1,12 @@
-"""Matched 3-way fine-tuning, using the V5 generator seed and update convention."""
-from joint_v5 import (ROOT,OFFICIAL,SELECTED,Agent,MLP,Moving_MNIST,Moving_MNIST_Test,
-    OfficialMultiLayerSwinLSTM,SparseBlock,V4,fast_edge,SimpleNamespace,structural_similarity)
+"""Matched 3-way fine-tuning, using the paired generator seed and update convention."""
+from paired_training import (ROOT,OFFICIAL,SELECTED,Agent,MLP,Moving_MNIST,Moving_MNIST_Test,
+    OfficialMultiLayerSwinLSTM,SparseBlock,WINDOW_DIR,fast_edge,SimpleNamespace,structural_similarity)
 import argparse,copy,random,json,time
 import torch
 from torch import nn
 import numpy as np
 
-OUT=ROOT/'results'/'ablation_v6'
+OUT=ROOT/'results'/'decoder_baselines'
 NAMES=['plain','neighbor','two_blocks']
 
 class Split(nn.Module):
@@ -43,7 +43,7 @@ def build():
             nn.ModuleList([parts[0][2].block,parts[1][2]])]
     for g in groups: g.requires_grad_(True)
     agent=Agent()
-    agent.load_state_dict(torch.load(V4/'policy_10240.pt',weights_only=True)['agent'])
+    agent.load_state_dict(torch.load(WINDOW_DIR/'policy_10240.pt',weights_only=True)['agent'])
     agent.eval().requires_grad_(False)
     sparse=parts[0][2]
     @torch.no_grad()
@@ -198,15 +198,15 @@ def evaluate(model,agent,cfg,n,count):
             (OUT/'writing.npy').replace(pending)
             print('eval',seen,'sec',round(time.perf_counter()-begin,1),'mse',data[:,:,0].mean(0),flush=True)
     data=np.concatenate(rows)
-    old=np.load(ROOT/'results'/'joint_v5'/'eval_50000_0_10000.npy')[:count]
+    old=np.load(ROOT/'results'/'paired_training'/'eval_50000_0_10000.npy')[:count]
     arms={k:data[:,i,:2] for i,k in enumerate(NAMES)}
-    arms.update(v5_frozen=old[:,1,:2],v5_joint=old[:,0,:2])
+    arms.update(paired_frozen=old[:,1,:2],paired_joint=old[:,0,:2])
     report=dict(train=n,count=count,arms={},comparisons={})
     for k,m in arms.items():
         report['arms'][k]=dict(mse=m[:,0].mean(),ssim=m[:,1].mean())
     report['two_block_window_fraction']=data[:,2,2].mean()
-    for left,right in [('neighbor','plain'),('v5_frozen','neighbor'),('two_blocks','v5_frozen'),
-                       ('two_blocks','neighbor'),('v5_joint','plain'),('v5_frozen','plain')]:
+    for left,right in [('neighbor','plain'),('paired_frozen','neighbor'),('two_blocks','paired_frozen'),
+                       ('two_blocks','neighbor'),('paired_joint','plain'),('paired_frozen','plain')]:
         delta=arms[left]-arms[right]
         avg=delta.mean(0)
         half=1.96*delta.std(0,ddof=1)/np.sqrt(count)
