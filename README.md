@@ -1,19 +1,36 @@
 # ReSwinLSTM：基于强化学习的动态窗口与邻居选择
 
-**[全部源码](src/) · [窗口与邻居策略](src/routing.py) · [联合训练](src/train_joint.py) · [测试](src/evaluate_model.py) · [消融实验](src/ablation.py)**
+ReSwinLSTM 根据 Moving MNIST 的前 10 帧预测后 10 帧。模型以 SwinLSTM-D 为主干，在解码器中依次选择执行注意力计算的窗口和参与特征融合的邻居。每步从 16 个窗口中选择 12 个，保留窗内自注意力，再为 192 个活跃位置各选 3 个合法邻居。每帧共传递 576 条邻域消息。
 
-预测 Moving MNIST 视频的后 10 帧。模型沿用 [SwinLSTM-D](https://github.com/SongTang-x/SwinLSTM/tree/4425bcfefbebfac85c9fc6c6659361b8154d5ca3) 的主干与数据加载器。在解码器的目标块，每步根据可见图像从 16 个窗口选出 12 个，保留窗内自注意力。更新后，每个活跃位置从合法八邻域中选取 3 个不同来源，融合门控消息。每帧有 192 个查询、576 条消息。窗口数和邻居数固定，具体索引随输入变化。
+## 论文与源码对照
 
-## 复核已记录的结果
+[浏览全部模型源码](src/) · [SwinLSTM 参考实现](https://github.com/SongTang-x/SwinLSTM/tree/4425bcfefbebfac85c9fc6c6659361b8154d5ca3)
 
-复核需要 `records.npz` 与 `verify.py` 位于同一目录。若目录中缺少指标文件，请从随论文提交的 `Serial-code.zip` 中解压该文件，再在该目录运行以下命令。只需 NumPy，无需 GPU、数据集或权重。
+|论文内容|源码入口|实现内容|
+|---|---|---|
+|3.1 动态窗口选择|[routing.py](src/routing.py) · [hierarchy_windows.py](src/hierarchy_windows.py)|窗口评分、无放回选择、指定窗口的注意力计算与写回|
+|3.2 动态邻居选择|[routing.py](src/routing.py)|屏蔽越界方向、选择邻居、聚合门控消息|
+|附录 A.1 联合训练|[train_joint.py](src/train_joint.py) · [budget_search.py](src/budget_search.py)|配对轨迹、策略更新及解码器微调|
+|表 1 预算选择|[budget_search.py](src/budget_search.py)|比较 12 种窗口和邻居数量组合|
+|表 2 完整测试集对比|[evaluate_model.py](src/evaluate_model.py) · [parallel_grid.py](src/parallel_grid.py)|评估本文模型和并联对照|
+|表 3 推理消融|[ablation.py](src/ablation.py)|在同一模型上分别切换窗口和邻居策略|
+
+根目录的 [demo.py](demo.py) 生成单条视频的预测示例，[verify.py](verify.py) 复核已有指标。训练和推理代码均在 [src/](src/) 下。
+
+## 如何复核论文结果
+
+**使用论文附件。** 解压 `ReSwinLSTM-Complete.zip` 中的 `ReSwinLSTM-code.zip`，在包含 `verify.py` 和 `records.npz` 的目录执行以下命令。只需 Python 和 NumPy。
 
 ```bash
 python -m pip install numpy
 python verify.py
 ```
 
-脚本读取 records.npz 中的逐视频指标，计算测试均值、配对差及其 95% 置信区间，并列出 12 组验证结果。每行对应一条序列，两列依次为 MSE 与 SSIM。MSE 先对每帧 4096 个像素的平方误差求和，再对时间和序列取平均。这里复核的是已有记录，未重新运行神经网络。
+脚本根据逐视频记录重新计算表 1 的验证误差、表 2 的测试均值以及两种方法的配对差和 95% 置信区间。每条记录依次保存 MSE 和 SSIM。MSE 先对每帧 4096 个像素的平方误差求和，再对帧和视频取平均。
+
+**仅下载 GitHub 源码。** 仓库不含 `records.npz`、原始数据集或模型权重。运行上述脚本前，需要将附件中的 `records.npz` 放到 `verify.py` 同级目录。表 3 的四组消融需要另行加载模型运行，详见下文。
+
+## 完整测试集结果
 
 |方法|测试序列数|MSE ↓|SSIM ↑|每帧消息数|
 |---|---:|---:|---:|---:|
@@ -58,6 +75,16 @@ outputs/checkpoints/official_multilayer5_long_ppo.pt
 outputs/results/decoder_baselines/two_blocks_50000.pt
 outputs/results/serial_grid/joint_50000.pt
 ```
+
+若已有全部四个权重文件、上游依赖和测试集，在项目根目录执行以下命令。完整评估会写入 `outputs/results/serial_grid/joint_10000.npy`，消融脚本会输出各组的 MSE、SSIM 及配对差区间。
+
+```bash
+python src/evaluate_model.py joint
+python src/ablation.py
+python demo.py
+```
+
+### 重新训练
 
 备齐前三项后可依次运行以下命令，最后一项权重由联合训练生成。请在新的实验目录操作，验证会复用已有缓存，评估会覆盖同名结果。
 
