@@ -12,34 +12,38 @@ ReSwinLSTM 根据 Moving MNIST 的前 10 帧预测后 10 帧。模型以 SwinLST
 |3.2 动态邻居选择|[routing.py](src/routing.py)|屏蔽越界方向、选择邻居、聚合门控消息|
 |附录 A.1 联合训练|[train_joint.py](src/train_joint.py) · [budget_search.py](src/budget_search.py)|配对轨迹、策略更新及解码器微调|
 |表 1 预算选择|[budget_search.py](src/budget_search.py)|比较 12 种窗口和邻居数量组合|
-|表 2 完整测试集对比|[evaluate_model.py](src/evaluate_model.py) · [parallel_grid.py](src/parallel_grid.py)|评估本文模型和并联对照|
+|表 2 并联与串联对比|[evaluate_model.py](src/evaluate_model.py) · [parallel_grid.py](src/parallel_grid.py)|评估本文模型和并联对照|
 |表 3 推理消融|[ablation.py](src/ablation.py)|在同一模型上分别切换窗口和邻居策略|
 
 根目录的 [demo.py](demo.py) 生成单条视频的预测示例，[verify.py](verify.py) 复核已有指标。训练和推理代码均在 [src/](src/) 下。
 
-## 如何复核论文结果
+## 实验设置与复核条件
 
-**使用论文附件。** 解压 `ReSwinLSTM-Complete.zip` 中的 `ReSwinLSTM-code.zip`，在包含 `verify.py` 和 `records.npz` 的目录执行以下命令。只需 Python 和 NumPy。
+公开仓库提供训练、评估和统计脚本。数据集、模型权重和逐视频指标文件 `records.npz` 未随仓库发布。以下命令均在项目根目录执行。
 
-```bash
-python -m pip install numpy
-python verify.py
-```
+|论文结果|实验设置|运行命令|
+|---|---|---|
+|表 1 · 不同预算下的验证集 MSE|在 512 条验证序列上比较 4 种窗口数和 3 种邻居数|完成策略预热后运行 `python src/budget_search.py`|
+|表 2 · 串联方案（本文）|在 10 000 条测试序列上评估串联模型|加载串联权重，运行 `python src/evaluate_model.py joint`|
+|表 2 · 并联方案（对照）|在相同的 10 000 条测试序列上评估并联模型|加载并联权重，运行 `python src/parallel_grid.py --eval`|
+|表 3 · 固定预算下的推理消融|冻结串联模型的权重，在测试集子集上切换四种策略组合|运行 `python src/ablation.py`|
 
-脚本根据逐视频记录重新计算表 1 的验证误差、表 2 的测试均值以及两种方法的配对差和 95% 置信区间。每条记录依次保存 MSE 和 SSIM。MSE 先对每帧 4096 个像素的平方误差求和，再对帧和视频取平均。
+如果已有逐视频指标，可将 `records.npz` 放在 [verify.py](verify.py) 同级目录，安装 NumPy 后运行 `python verify.py`。该脚本复核表 1 的验证误差、表 2 的 MSE 和 SSIM，以及两种方案的配对 MSE 差和 95% 置信区间。表 3 需要运行模型推理。
 
-**仅下载 GitHub 源码。** 仓库不含 `records.npz`、原始数据集或模型权重。运行上述脚本前，需要将附件中的 `records.npz` 放到 `verify.py` 同级目录。表 3 的四组消融需要另行加载模型运行，详见下文。
+## 表 2 · 并联与串联方案的预测精度和消息数
 
-## 完整测试集结果
+两组均从 16 个窗口中选择 12 个执行更新，每个查询读取 3 个邻居。读取时点以目标块的窗口更新为界。
 
-|方法|测试序列数|MSE ↓|SSIM ↑|每帧消息数|
-|---|---:|---:|---:|---:|
-|窗口与邻居并行选择|10000|16.37904|0.958208|768|
-|先选窗口再选邻居（ReSwinLSTM）|10000|16.37732|0.958213|576|
+|方案|查询位置数|邻居特征读取时点|MSE ↓|SSIM ↑|消息数/帧|
+|---|---:|---|---:|---:|---:|
+|并联（对照）|256|更新前|16.37904|0.958208|768|
+|串联（本文）|192|更新后|16.37732|0.958213|576|
 
-两种方法的平均误差很接近。消息数减少 25% 仅描述邻域分支，不能直接折算成整网加速比。
+MSE 按每帧 4 096 个像素的平方误差之和计算，再对预测帧和视频取平均。并联减串联的平均 MSE 差为 0.00172，配对 95% 置信区间为 [0.00010, 0.00334]。
 
-## 固定预算下的推理消融
+串联方案只在入选窗口内发起查询，目标块每帧少传递 192 条消息，降幅为 25%。两组同时改变了查询范围与读取时点，无法单独估计执行顺序的影响。消息数降幅也不能直接换算为整网加速比。
+
+## 表 3 · 固定预算下的推理消融
 
 准备好下文所列权重和数据后，运行 `python src/ablation.py`。使用同一份联合训练权重，对测试集索引 5000 至 5511（含两端）的 512 条序列逐一切换策略。每步执行 12 个窗口，每个活跃位置读取 3 个合法邻居。固定窗口按预设顺序取前 12 个，固定邻居按方向优先级筛选。四组均保留窗口内的注意力与邻居消息融合。
 
@@ -67,7 +71,7 @@ curl -fL https://www.cs.toronto.edu/~nitish/unsupervised_video/mnist_test_seq.np
 
 ## 训练与推理
 
-模型依赖 CUDA 版 PyTorch、NumPy、timm 0.4.12、einops、scikit-image 和 Pillow。推理需要以下四个文件。后三项是本项目的实验检查点，未随源码发布，单独下载本仓库无法直接重现训练好的模型。
+模型依赖 CUDA 版 PyTorch、NumPy、timm 0.4.12、einops、scikit-image 和 Pillow。串联模型推理和表 3 消融需要以下四个文件。后三项是本项目的实验检查点，未随源码发布，单独下载本仓库无法直接重现训练好的模型。
 
 ```text
 work/official_SwinLSTM/Pretrained/trained_model_state_dict
@@ -76,7 +80,9 @@ outputs/results/decoder_baselines/two_blocks_50000.pt
 outputs/results/serial_grid/joint_50000.pt
 ```
 
-若已有全部四个权重文件、上游依赖和测试集，在项目根目录执行以下命令。完整评估会写入 `outputs/results/serial_grid/joint_10000.npy`，消融脚本会输出各组的 MSE、SSIM 及配对差区间。
+评估表 2 的并联对照时，保留前三个文件，将第四项换为并联权重 `outputs/results/parallel_grid/joint_50000.pt`。并联权重也未公开。
+
+若已有串联模型的全部四个权重文件、上游依赖和测试集，在项目根目录执行以下命令。完整评估会写入 `outputs/results/serial_grid/joint_10000.npy`，消融脚本会输出各组的 MSE、SSIM 及配对差区间。
 
 ```bash
 python src/evaluate_model.py joint
@@ -86,7 +92,7 @@ python demo.py
 
 ### 重新训练
 
-备齐前三项后可依次运行以下命令，最后一项权重由联合训练生成。请在新的实验目录操作，验证会复用已有缓存，评估会覆盖同名结果。
+策略预热脚本会在训练后调用 `src/evaluate_serial.py` 进行对照评估，该步骤还依赖 `outputs/results/decoder_baselines/eval_50000_10000.npy`。备齐该记录和前三项权重后可依次运行以下命令，最后一项权重由联合训练生成。请在新的实验目录操作，验证会复用已有缓存，评估会覆盖同名结果。
 
 ```bash
 python src/routing.py
